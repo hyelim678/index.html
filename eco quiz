@@ -1,0 +1,554 @@
+# index.html
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>생태환경 퀴즈 (10문항)</title>
+<style>
+  :root{
+    --bg:#f4fbf6;
+    --card:#ffffff;
+    --primary:#2b8a7d;
+    --accent:#f0ad4e;
+    --muted:#6b7280;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    background:linear-gradient(180deg,var(--bg),#eaf6f0);
+    color:#0f1724;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:20px;
+  }
+
+  .container{
+    width:100%;
+    max-width:900px;
+    background:var(--card);
+    border-radius:12px;
+    box-shadow:0 10px 30px rgba(11,22,18,0.08);
+    padding:22px;
+    overflow:hidden;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:8px;
+  }
+
+  header h1{
+    font-size:20px;
+    margin:0;
+    color:var(--primary);
+  }
+
+  .meta{
+    text-align:right;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  .card{
+    padding:18px;
+    border-radius:10px;
+    background:linear-gradient(180deg,#ffffff,#fbfffe);
+    margin-top:12px;
+    min-height:230px;
+  }
+
+  .progress{
+    height:10px;
+    background:#eef5f2;
+    border-radius:999px;
+    overflow:hidden;
+    margin-bottom:12px;
+  }
+  .progress > i{
+    display:block;
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--primary),#3fb39b);
+    transition:width .4s ease;
+  }
+
+  .question-area{
+    display:flex;
+    gap:18px;
+    align-items:flex-start;
+    flex-direction:column;
+  }
+
+  .q-text{
+    font-weight:600;
+    font-size:18px;
+    margin-bottom:8px;
+  }
+
+  .options{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+
+  .option{
+    border:1px solid #e6efea;
+    padding:12px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:all .15s ease;
+    background:white;
+    user-select:none;
+  }
+  .option:hover{ transform:translateY(-2px); box-shadow:0 6px 12px rgba(35,92,79,0.06) }
+  .option.selected{ border-color:var(--primary); background:#eaf9f5; }
+  .option.correct{ border-color: #2f9d61; background: #e6fbec; }
+  .option.wrong{ border-color:#e69a8b; background:#fff2f0; opacity:0.95; }
+
+  .controls{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+  }
+
+  .btn{
+    padding:10px 14px;
+    border-radius:8px;
+    border:0;
+    cursor:pointer;
+    font-weight:600;
+  }
+  .btn.primary{ background:var(--primary); color:white; }
+  .btn.ghost{ background:transparent; border:1px solid #d9e7e2; color:var(--muted) }
+  .btn:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  .result{
+    text-align:center;
+    padding:18px;
+  }
+  .score{
+    font-size:28px;
+    font-weight:700;
+    margin:8px 0;
+    color:var(--primary);
+  }
+  .details{ font-size:14px; color:var(--muted) }
+
+  .review{
+    margin-top:12px;
+    display:grid;
+    gap:8px;
+  }
+
+  .review-item{
+    padding:12px;
+    border-radius:8px;
+    background:#fbfffe;
+    border:1px solid #eef6f2;
+    font-size:14px;
+  }
+
+  footer{
+    margin-top:12px;
+    text-align:center;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  @media(max-width:600px){
+    .options{ grid-template-columns:1fr; }
+    header{ flex-direction:column; align-items:flex-start; gap:6px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container" role="application" aria-labelledby="title">
+    <header>
+      <h1 id="title">생태환경 퀴즈 — 10문항</h1>
+      <div class="meta">
+        <div id="progressText">문항 1 / 10</div>
+        <div id="bestScore">최고점: --</div>
+      </div>
+    </header>
+
+    <div class="card" id="quizCard">
+      <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+      <div class="question-area" id="questionArea">
+        <div class="q-text" id="qText">로딩 중...</div>
+        <div class="options" id="options"></div>
+
+        <div class="controls">
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost" id="showAnswerBtn" title="정답 보기 (한 번만)">정답 보기</button>
+            <button class="btn ghost" id="skipBtn">다음으로 건너뛰기</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div id="feedback" style="font-size:14px;color:var(--muted)"></div>
+            <button class="btn primary" id="nextBtn" disabled>다음</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultArea" class="result" style="display:none">
+        <div class="score" id="finalScore"></div>
+        <div class="details" id="finalDetail"></div>
+        <div style="margin-top:12px">
+          <button class="btn primary" id="restartBtn">다시 풀기</button>
+          <button class="btn ghost" id="reviewBtn">풀었던 문제 보기</button>
+        </div>
+        <div class="review" id="reviewList" style="display:none"></div>
+      </div>
+    </div>
+
+    <footer>
+      즐겁게 풀고 환경에 관심 갖자 🌱
+    </footer>
+  </div>
+
+<script>
+/*
+  생태환경 퀴즈 웹앱 (10문항)
+  - 4지선다 multiple choice
+  - 즉시 채점: 사용자가 선택하면 바로 피드백
+  - "정답 보기"는 각 문항당 1회만 사용 가능 (학습용)
+  - 결과 화면에서 정답/오답 리뷰 제공
+  - 최고점은 localStorage에 저장
+*/
+
+const QUESTIONS = [
+  {
+    q: "생물 다양성(biodiversity)이 의미하는 것은?",
+    choices: [
+      "어떤 지역의 개체수만 많음",
+      "서식지의 넓이",
+      "생물의 종 다양성, 유전적 다양성 및 생태계 다양성의 총합",
+      "사람이 키우는 동식물의 수"
+    ],
+    correct: 2
+  },
+  {
+    q: "온실가스 중 가장 주요한 기여를 하는 것은?",
+    choices: [
+      "이산화탄소(CO₂)",
+      "헬륨(He)",
+      "질소(N₂)",
+      "아르곤(Ar)"
+    ],
+    correct: 0
+  },
+  {
+    q: "사막화(desertification)의 주된 원인으로 옳지 않은 것은?",
+    choices: [
+      "지속적인 가뭄과 기후 변화",
+      "과도한 방목과 토지 불균형 사용",
+      "잘 관리된 산림의 확대",
+      "토양 침식과 염분 증가"
+    ],
+    correct: 2
+  },
+  {
+    q: "생태계에서 '외래종'이 문제되는 이유는?",
+    choices: [
+      "항상 인간에게 해를 끼치기 때문",
+      "토착종과 경쟁하여 생태계 균형을 무너뜨릴 수 있기 때문",
+      "외래종은 무조건 멸종위기종이다",
+      "외래종은 모두 독성이 있다"
+    ],
+    correct: 1
+  },
+  {
+    q: "지속가능발전(sustainable development)의 핵심 개념은?",
+    choices: [
+      "현재 세대의 이익만을 최대화",
+      "미래 세대의 필요를 고려하지 않음",
+      "현재 세대와 미래 세대의 필요를 모두 충족시키는 발전",
+      "경제성장만 추구"
+    ],
+    correct: 2
+  },
+  {
+    q: "해양 산성화(ocean acidification)가 발생하면 해양 생물에 미치는 영향으로 옳은 것은?",
+    choices: [
+      "조개류와 산호의 석회화가 쉽게 이루어짐",
+      "조개껍질과 산호 골격 형성이 어려워짐",
+      "물의 염분이 급격히 상승",
+      "해양 온도가 급격히 낮아짐"
+    ],
+    correct: 1
+  },
+  {
+    q: "생태계 서비스(ecosystem services)에 포함되지 않는 것은?",
+    choices: [
+      "공기와 물의 정화",
+      "문화적·레크리에이션 가치",
+      "토지의 농업 생산성",
+      "인공 합성 섬유의 제조"
+    ],
+    correct: 3
+  },
+  {
+    q: "열대우림이 다른 지역보다 탄소 흡수 능력이 큰 이유는?",
+    choices: [
+      "식물의 빠른 광합성과 높은 바이오매스",
+      "토양이 항상 건조하기 때문",
+      "동물이 적게 살기 때문",
+      "태양 빛이 적게 들어오기 때문"
+    ],
+    correct: 0
+  },
+  {
+    q: "생태발자국(ecological footprint)이란 무엇을 측정하나?",
+    choices: [
+      "개인의 인터넷 사용량",
+      "어떤 활동이 자연 자원(토지·물·탄소 흡수 등)을 얼마나 사용하는지",
+      "도시의 인구 밀도",
+      "자동차 연료 효율성만"
+    ],
+    correct: 1
+  },
+  {
+    q: "자연 보전의 중요 원칙 중 하나인 '보전 우선'(precautionary principle)의 의미는?",
+    choices: [
+      "위험 가능성이 있을 때 과학적 확실성이 없어도 예방 조치를 취해야 한다는 원칙",
+      "모든 개발을 중단해야 한다는 주장",
+      "과학적 근거가 없으면 아무 조치도 하지 말라는 원칙",
+      "환경 문제는 개인의 책임만 있다"
+    ],
+    correct: 0
+  }
+];
+
+// 앱 상태
+let state = {
+  questions: [],
+  index: 0,
+  answers: [], // {chosen: index|null, correct: bool, usedShowAnswer: bool}
+  score: 0
+};
+
+const total = 10; // 고정 10문항
+
+// 요소
+const qText = document.getElementById('qText');
+const optionsEl = document.getElementById('options');
+const nextBtn = document.getElementById('nextBtn');
+const skipBtn = document.getElementById('skipBtn');
+const showAnswerBtn = document.getElementById('showAnswerBtn');
+const feedback = document.getElementById('feedback');
+const progressBar = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
+const resultArea = document.getElementById('resultArea');
+const quizCard = document.getElementById('quizCard');
+const finalScore = document.getElementById('finalScore');
+const finalDetail = document.getElementById('finalDetail');
+const restartBtn = document.getElementById('restartBtn');
+const reviewBtn = document.getElementById('reviewBtn');
+const reviewList = document.getElementById('reviewList');
+const bestScoreEl = document.getElementById('bestScore');
+
+function loadBest(){
+  const b = localStorage.getItem('eco_quiz_best');
+  bestScoreEl.textContent = b ? `최고점: ${b} / ${total}` : '최고점: --';
+}
+loadBest();
+
+function startQuiz(){
+  // deep copy and shuffle questions (we keep exactly 10)
+  const arr = QUESTIONS.slice();
+  shuffle(arr);
+  state.questions = arr.slice(0, total);
+  state.index = 0;
+  state.answers = state.questions.map(()=>({chosen:null, correct:false, usedShowAnswer:false}));
+  state.score = 0;
+  resultArea.style.display = 'none';
+  quizCard.style.display = '';
+  feedback.textContent = '';
+  showAnswerBtn.disabled = false;
+  showAnswerBtn.textContent = '정답 보기';
+  renderQuestion();
+  updateProgress();
+}
+
+function renderQuestion(){
+  const i = state.index;
+  const q = state.questions[i];
+  qText.textContent = q.q;
+  optionsEl.innerHTML = '';
+  q.choices.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.type = 'button';
+    btn.textContent = opt;
+    btn.setAttribute('data-idx', idx);
+    btn.addEventListener('click', onSelectOption);
+    btn.setAttribute('aria-pressed','false');
+    optionsEl.appendChild(btn);
+  });
+
+  // reset controls
+  nextBtn.disabled = true;
+  feedback.textContent = '';
+  // disable skip on last question? we allow but it'll end
+  skipBtn.disabled = false;
+  // reset showAnswer label if already used for this question
+  showAnswerBtn.disabled = state.answers[i].usedShowAnswer;
+  if (showAnswerBtn.disabled) showAnswerBtn.textContent = '정답 보기(사용됨)';
+  else showAnswerBtn.textContent = '정답 보기';
+}
+
+function onSelectOption(e){
+  const chosenIdx = Number(e.currentTarget.getAttribute('data-idx'));
+  const qi = state.index;
+  const q = state.questions[qi];
+
+  // mark selection UI
+  Array.from(optionsEl.children).forEach(opt => {
+    opt.classList.remove('selected','correct','wrong');
+    opt.setAttribute('aria-pressed','false');
+  });
+  e.currentTarget.classList.add('selected');
+  e.currentTarget.setAttribute('aria-pressed','true');
+
+  // record the answer (if not answered before)
+  if (state.answers[qi].chosen === null){
+    state.answers[qi].chosen = chosenIdx;
+    const isCorrect = (chosenIdx === q.correct);
+    state.answers[qi].correct = isCorrect;
+    if (isCorrect) {
+      state.score += 1;
+      feedback.textContent = '정답입니다! 🎉';
+    } else {
+      feedback.textContent = '아쉽지만 오답이에요.';
+    }
+
+    // reveal correct/wrong styles
+    Array.from(optionsEl.children).forEach(opt => {
+      const idx = Number(opt.getAttribute('data-idx'));
+      if (idx === q.correct) opt.classList.add('correct');
+      if (idx === chosenIdx && idx !== q.correct) opt.classList.add('wrong');
+    });
+
+    // enable next
+    nextBtn.disabled = false;
+    // once answered, showAnswer button disabled to avoid double-use
+    showAnswerBtn.disabled = true;
+    showAnswerBtn.textContent = '정답 보기(사용됨)';
+  } else {
+    // if user already answered, allow them to change selection? we disallow to prevent score change
+    feedback.textContent = '이미 답한 문항입니다. 다음으로 이동하세요.';
+  }
+
+  updateProgress();
+}
+
+nextBtn.addEventListener('click', () => {
+  goToNext();
+});
+
+skipBtn.addEventListener('click', () => {
+  // skip: treat as leaving null (no points). mark as skipped.
+  const qi = state.index;
+  if (state.answers[qi].chosen === null) {
+    state.answers[qi].chosen = null;
+    state.answers[qi].correct = false;
+  }
+  goToNext();
+});
+
+showAnswerBtn.addEventListener('click', () => {
+  const qi = state.index;
+  const q = state.questions[qi];
+  // mark used
+  state.answers[qi].usedShowAnswer = true;
+  showAnswerBtn.disabled = true;
+  showAnswerBtn.textContent = '정답 보기(사용됨)';
+  // reveal correct answer visually
+  Array.from(optionsEl.children).forEach(opt => {
+    const idx = Number(opt.getAttribute('data-idx'));
+    if (idx === q.correct) opt.classList.add('correct');
+  });
+  feedback.textContent = `정답: ${q.choices[q.correct]}`;
+});
+
+function goToNext(){
+  // if last -> show result
+  if (state.index >= total - 1) {
+    showResult();
+    return;
+  }
+  state.index += 1;
+  renderQuestion();
+  updateProgress();
+}
+
+function updateProgress(){
+  const i = state.index;
+  progressText.textContent = `문항 ${i+1} / ${total}`;
+  const percent = Math.round(((i)/ (total)) * 100);
+  progressBar.style.width = `${(i/total)*100}%`;
+  // show best score
+  loadBest();
+}
+
+function showResult(){
+  quizCard.style.display = 'none';
+  resultArea.style.display = 'block';
+  finalScore.textContent = `${state.score} / ${total}`;
+  const percent = Math.round(state.score/total*100);
+  finalDetail.textContent = `정답 ${state.score}개 — 정확도 ${percent}%`;
+
+  // save best
+  const prevBest = Number(localStorage.getItem('eco_quiz_best') || 0);
+  if (state.score > prevBest) {
+    localStorage.setItem('eco_quiz_best', state.score);
+    bestScoreEl.textContent = `최고점: ${state.score} / ${total} (신기록!)`;
+  }
+
+  // prepare review (but hide until reviewBtn clicked)
+  reviewList.innerHTML = '';
+  state.questions.forEach((q, idx) => {
+    const ans = state.answers[idx];
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    const your = (ans.chosen === null) ? '응답 없음' : q.choices[ans.chosen];
+    const correct = q.choices[q.correct];
+    item.innerHTML = `<strong>Q${idx+1}.</strong> ${q.q}
+      <div style="margin-top:6px">내 답: ${your} ${ans.correct ? '✅' : '❌'}</div>
+      <div style="margin-top:4px; color:var(--muted)">정답: ${correct}</div>`;
+    reviewList.appendChild(item);
+  });
+}
+
+restartBtn.addEventListener('click', () => {
+  startQuiz();
+});
+
+reviewBtn.addEventListener('click', () => {
+  reviewList.style.display = reviewList.style.display === 'none' ? 'block' : 'none';
+});
+
+// util: shuffle
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+// init
+startQuiz();
+</script>
+</body>
+</html>
